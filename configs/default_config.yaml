@@ -1,0 +1,49 @@
+# Default configuration for YOLO Tracker
+
+# Detection settings
+detection:
+  model_path: "models/yolov8n.pt"  # Path to YOLO model weights
+  conf_threshold: 0.25              # Confidence threshold for detections
+  iou_threshold: 0.45               # IOU threshold for NMS
+  device: "cpu"                     # Device: 'cpu', 'cuda', or 'mps'
+  classes: [0]                      # Classes to detect (0 = person for COCO)
+
+# Tracking settings
+tracking:
+  max_age: 30                       # Maximum frames to keep track without updates
+  min_hits: 3                       # Minimum hits to confirm a track
+  iou_threshold: 0.3                # IOU threshold for track association
+  use_kalman: true                  # Use Kalman filter for prediction
+
+# Evaluation settings
+evaluation:
+  dataset_root: "data/MOT17"        # Path to MOT17 dataset
+  split: "train"                    # Dataset split: 'train' or 'test'
+  iou_threshold: 0.5                # IOU threshold for evaluation
+  sequences:                        # Sequences to evaluate (empty = all)
+    - "MOT17-02-DPM"
+    - "MOT17-04-DPM"
+    - "MOT17-05-DPM"
+
+# Visualization settings
+visualization:
+  show_detections: false            # Show detection boxes
+  show_tracks: true                 # Show track boxes
+  show_trajectory: true             # Show track trajectories
+  trajectory_length: 30             # Number of points in trajectory
+  line_thickness: 2                 # Line thickness for boxes
+  font_scale: 0.6                   # Font scale for labels
+
+# Video processing
+video:
+  input_path: null                  # Path to input video
+  output_path: "data/results/output.mp4"  # Path to output video
+  save_video: true                  # Save annotated video
+  display: false                    # Display video in real-time
+  fps: null                         # Output FPS (null = use input FPS)
+
+# Output settings
+output:
+  results_dir: "data/results"       # Directory for results
+  save_format: "mot"                # Format: 'mot', 'json', or 'csv'
+  save_metrics: true                # Save evaluation metrics
