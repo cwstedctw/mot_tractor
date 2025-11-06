@@ -1,49 +1,50 @@
-# Default configuration for YOLO Tracker
+# YOLO 追蹤器預設組態
 
-# Detection settings
+# 偵測設定
 detection:
-  model_path: "models/yolov8n.pt"  # Path to YOLO model weights
-  conf_threshold: 0.25              # Confidence threshold for detections
-  iou_threshold: 0.45               # IOU threshold for NMS
-  device: "cpu"                     # Device: 'cpu', 'cuda', or 'mps'
-  classes: [0]                      # Classes to detect (0 = person for COCO)
+  model_path: "models/yolov8n.pt"  # YOLO 權重檔路徑
+  conf_threshold: 0.25              # 偵測信心閾值
+  iou_threshold: 0.45               # NMS 使用的 IOU 閾值
+  device: "cpu"                     # 推論裝置：'cpu'、'cuda'、'mps'
+  classes: [0]                      # 偵測類別（0 = COCO person）
 
-# Tracking settings
+# 追蹤設定
 tracking:
-  max_age: 30                       # Maximum frames to keep track without updates
-  min_hits: 3                       # Minimum hits to confirm a track
-  iou_threshold: 0.3                # IOU threshold for track association
-  use_kalman: true                  # Use Kalman filter for prediction
+  implementation: "builtin"         # 追蹤器實作：builtin 或 Python 類別路徑
+  max_age: 30                       # 未更新時保留的最大影格數
+  min_hits: 3                       # 軌跡確立前所需命中次數
+  iou_threshold: 0.3                # 軌跡與偵測配對的 IOU 閾值
+  use_kalman: true                  # 是否啟用 Kalman 預測
+  custom_args: {}                   # 自訂追蹤器時傳入的參數
 
-# Evaluation settings
+# 評估設定
 evaluation:
-  dataset_root: "data/MOT17"        # Path to MOT17 dataset
-  split: "train"                    # Dataset split: 'train' or 'test'
-  iou_threshold: 0.5                # IOU threshold for evaluation
-  sequences:                        # Sequences to evaluate (empty = all)
+  dataset_root: "data/MOT17"        # MOT17 路徑
+  split: "train"                    # 使用 train 或 test
+  iou_threshold: 0.5                # 評估用 IOU 閾值
+  sequences:                        # 要評估的序列（空白 = 全部）
     - "MOT17-02-DPM"
-    - "MOT17-04-DPM"
-    - "MOT17-05-DPM"
 
-# Visualization settings
+# 視覺化設定
 visualization:
-  show_detections: false            # Show detection boxes
-  show_tracks: true                 # Show track boxes
-  show_trajectory: true             # Show track trajectories
-  trajectory_length: 30             # Number of points in trajectory
-  line_thickness: 2                 # Line thickness for boxes
-  font_scale: 0.6                   # Font scale for labels
+  show_detections: false            # 是否顯示偵測框
+  show_tracks: true                 # 是否顯示追蹤框
+  show_trajectory: true             # 是否畫出軌跡線
+  trajectory_length: 30             # 軌跡歷史長度
+  line_thickness: 2                 # 線條粗細
+  font_scale: 0.6                   # 文字大小
 
-# Video processing
+# 影片處理
 video:
-  input_path: null                  # Path to input video
-  output_path: "data/results/output.mp4"  # Path to output video
-  save_video: true                  # Save annotated video
-  display: false                    # Display video in real-time
-  fps: null                         # Output FPS (null = use input FPS)
+  input_path: null                  # 輸入影片（或影像序列）
+  output_path: "data/results/output.mp4"  # 輸出影片路徑
+  save_video: true                  # 是否儲存標註影片
+  display: false                    # 是否即時顯示（待實作）
+  fps: null                         # 輸出 FPS（null = 沿用輸入）
 
-# Output settings
+# 輸出設定
 output:
-  results_dir: "data/results"       # Directory for results
-  save_format: "mot"                # Format: 'mot', 'json', or 'csv'
-  save_metrics: true                # Save evaluation metrics
+  results_dir: "data/results"       # 結果儲存目錄
+  save_format: "mot"                # 儲存格式：'mot'、'json'、'csv'
+  results_filename: null            # 自訂檔名（null 會依影片推導）
+  save_metrics: true                # 是否輸出 metrics.json

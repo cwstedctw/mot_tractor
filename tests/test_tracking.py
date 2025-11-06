@@ -1,5 +1,5 @@
 """
-Unit tests for tracking module.
+追蹤模組單元測試。
 """
 
 import pytest
@@ -10,10 +10,10 @@ from src.detection.models import DetectionResult
 
 
 class TestTrack:
-    """Tests for Track class."""
+    """Track 類別測試。"""
 
     def test_create_track(self):
-        """Test creating a track."""
+        """檢查建立軌跡。"""
         bbox = np.array([100, 200, 300, 400])
         track = Track(
             track_id=1,
@@ -29,7 +29,7 @@ class TestTrack:
         assert len(track.history) == 1
 
     def test_track_update(self):
-        """Test updating a track."""
+        """檢查更新軌跡。"""
         bbox1 = np.array([100, 200, 300, 400])
         track = Track(track_id=1, bbox=bbox1)
 
@@ -42,7 +42,7 @@ class TestTrack:
         assert np.array_equal(track.bbox, bbox2)
 
     def test_track_promotion(self):
-        """Test track promotion from tentative to confirmed."""
+        """軌跡從候選轉為已確認。"""
         track = Track(track_id=1, bbox=np.array([0, 0, 10, 10]))
 
         assert track.is_tentative
@@ -56,7 +56,7 @@ class TestTrack:
         assert not track.is_tentative
 
     def test_track_missed(self):
-        """Test marking track as missed."""
+        """軌跡標記未命中。"""
         track = Track(track_id=1, bbox=np.array([0, 0, 10, 10]))
 
         assert track.time_since_update == 0
@@ -72,10 +72,10 @@ class TestTrack:
 
 
 class TestMultiObjectTracker:
-    """Tests for MultiObjectTracker class."""
+    """MultiObjectTracker 類別測試。"""
 
     def test_create_tracker(self):
-        """Test creating a tracker."""
+        """建立追蹤器。"""
         tracker = MultiObjectTracker(
             max_age=30,
             min_hits=3,
@@ -88,14 +88,14 @@ class TestMultiObjectTracker:
         assert len(tracker.tracks) == 0
 
     def test_tracker_update_empty(self):
-        """Test tracker update with no detections."""
+        """無偵測輸入時的更新。"""
         tracker = MultiObjectTracker()
         tracks = tracker.update([])
 
         assert len(tracks) == 0
 
     def test_tracker_create_tracks(self):
-        """Test tracker creates new tracks from detections."""
+        """追蹤器是否能由偵測建立新軌跡。"""
         tracker = MultiObjectTracker(min_hits=1)
 
         # Create detections
@@ -118,7 +118,7 @@ class TestMultiObjectTracker:
         assert len(tracks) >= 0  # May be 0 if min_hits > 1
 
     def test_compute_iou(self):
-        """Test IOU computation."""
+        """檢查 IOU 計算。"""
         tracker = MultiObjectTracker()
 
         bbox1 = np.array([0, 0, 10, 10])
@@ -135,7 +135,7 @@ class TestMultiObjectTracker:
         assert iou == 0.0
 
     def test_tracker_reset(self):
-        """Test tracker reset."""
+        """追蹤器重置。"""
         tracker = MultiObjectTracker()
 
         detections = [

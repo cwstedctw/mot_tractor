@@ -24,7 +24,8 @@ wheels/
 venv/
 env/
 ENV/
-.venv
+.venv/
+uv.lock
 
 # IDEs
 .vscode/
@@ -41,7 +42,10 @@ ENV/
 data/raw/*
 data/processed/*
 data/results/*
-!data/.gitkeep
+data/MOT17/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/results/.gitkeep
 
 # Models
 models/*.pt
@@ -66,3 +70,7 @@ htmlcov/
 tmp/
 temp/
 *.tmp
+
+# MOT evaluation outputs
+mot17_official/trackers/*/res/
+mot17_official/stats/

@@ -1,0 +1,48 @@
+[project]
+name = "yolo-tracker-project"
+version = "0.1.0"
+description = "YOLO-based multi-object tracking pipeline for the MOT17 dataset."
+readme = "README.md"
+requires-python = ">=3.10,<3.12"
+license = {text = "MIT"}
+authors = [
+    {name = "YOLO Tracker Project"},
+]
+keywords = ["yolo", "object-tracking", "multi-object-tracking", "MOT17", "computer-vision"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.21.0,<2.0",
+    "opencv-python>=4.5.0",
+    "scipy>=1.7.0",
+    "pyyaml>=6.0",
+    "torch>=2.1.2,<2.2",
+    "torchvision>=0.16.2,<0.17",
+    "ultralytics>=8.0.0",
+    "motmetrics>=1.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "black>=22.0.0",
+    "flake8>=4.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

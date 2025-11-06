@@ -1,5 +1,5 @@
 """
-Multi-object tracker implementation.
+多目標追蹤器實作。
 """
 
 from typing import List, Optional
@@ -11,10 +11,9 @@ from .algorithms import IoUAssociation, KalmanFilter
 
 class MultiObjectTracker:
     """
-    Multi-object tracker using detection-based tracking.
+    以偵測為基礎的多目標追蹤器。
 
-    Implements a tracking-by-detection approach with data association
-    and track lifecycle management.
+    採用 tracking-by-detection 流程，整合資料關聯與軌跡生命週期管理。
     """
 
     def __init__(
@@ -25,13 +24,13 @@ class MultiObjectTracker:
         use_kalman: bool = True
     ):
         """
-        Initialize tracker.
+        初始化追蹤器。
 
         Args:
-            max_age: Maximum frames to keep track without updates
-            min_hits: Minimum hits to confirm a track
-            iou_threshold: IOU threshold for matching detections to tracks
-            use_kalman: Whether to use Kalman filter for prediction
+            max_age: 未更新前允許保留的最大影格數
+            min_hits: 軌跡確立前需要的命中次數
+            iou_threshold: 偵測框與軌跡匹配的 IOU 閾值
+            use_kalman: 是否啟用 Kalman 濾波預測
         """
         self.max_age = max_age
         self.min_hits = min_hits
@@ -51,13 +50,13 @@ class MultiObjectTracker:
 
     def update(self, detections: List[DetectionResult]) -> List[Track]:
         """
-        Update tracker with new detections.
+        以新偵測結果更新追蹤狀態。
 
         Args:
-            detections: List of detections from current frame
+            detections: 當前影格的偵測清單
 
         Returns:
-            List of active tracks
+            已啟動的軌跡列表
         """
         self.frame_count += 1
 
@@ -83,7 +82,7 @@ class MultiObjectTracker:
 
         # Mark unmatched tracks as missed
         for track_idx in unmatched_tracks:
-            self.tracks[track_idx].mark_missed()
+            self.tracks[track_idx].mark_missed(self.max_age)
 
         # Remove dead tracks
         self._remove_dead_tracks()
@@ -95,7 +94,7 @@ class MultiObjectTracker:
         return self.get_active_tracks()
 
     def _predict(self):
-        """Predict next positions of tracks using motion model."""
+        """使用動態模型預測軌跡的下一位置。"""
         if self.motion_model is None:
             return
 
@@ -107,13 +106,13 @@ class MultiObjectTracker:
 
     def _associate(self, detections: List[DetectionResult]):
         """
-        Associate detections with existing tracks.
+        將偵測結果與既有軌跡關聯。
 
         Args:
-            detections: Current frame detections
+            detections: 當前影格偵測
 
         Returns:
-            Tuple of (matches, unmatched_detections, unmatched_tracks)
+            matches, unmatched_detections, unmatched_tracks
         """
         if len(self.tracks) == 0:
             return [], list(range(len(detections))), []
@@ -129,21 +128,21 @@ class MultiObjectTracker:
                 cost_matrix[i, j] = 1 - iou
 
         # Perform association
-        matches, unmatched_tracks, unmatched_detections = \
+        matches, unmatched_detections, unmatched_tracks = \
             self.associator.associate(cost_matrix, self.iou_threshold)
 
         return matches, unmatched_detections, unmatched_tracks
 
     def _compute_iou(self, bbox1: np.ndarray, bbox2: np.ndarray) -> float:
         """
-        Compute IOU between two bounding boxes.
+        計算兩個外框的 IOU。
 
         Args:
-            bbox1: First bbox [x1, y1, x2, y2]
-            bbox2: Second bbox [x1, y1, x2, y2]
+            bbox1: 第一個外框 [x1, y1, x2, y2]
+            bbox2: 第二個外框 [x1, y1, x2, y2]
 
         Returns:
-            IOU score
+            IOU 數值
         """
         # Intersection coordinates
         x1 = max(bbox1[0], bbox2[0])
@@ -163,10 +162,10 @@ class MultiObjectTracker:
 
     def _create_track(self, detection: DetectionResult):
         """
-        Create new track from detection.
+        由偵測結果建立新軌跡。
 
         Args:
-            detection: Detection to create track from
+            detection: 用於建立的新偵測
         """
         track = Track(
             track_id=self.next_id,
@@ -178,7 +177,7 @@ class MultiObjectTracker:
         self.next_id += 1
 
     def _remove_dead_tracks(self):
-        """Remove tracks that are too old or lost."""
+        """清除過期或已遺失的軌跡。"""
         self.tracks = [
             track for track in self.tracks
             if track.time_since_update < self.max_age
@@ -186,10 +185,10 @@ class MultiObjectTracker:
 
     def get_active_tracks(self) -> List[Track]:
         """
-        Get list of active (confirmed) tracks.
+        取得已確認的有效軌跡清單。
 
         Returns:
-            List of confirmed tracks
+            已確認軌跡列表
         """
         return [
             track for track in self.tracks
@@ -198,15 +197,15 @@ class MultiObjectTracker:
 
     def get_all_tracks(self) -> List[Track]:
         """
-        Get all tracks including tentative ones.
+        取得包含候選軌跡在內的完整軌跡列表。
 
         Returns:
-            List of all tracks
+            所有軌跡
         """
         return self.tracks
 
     def reset(self):
-        """Reset tracker state."""
+        """重置追蹤器狀態。"""
         self.tracks = []
         self.next_id = 1
         self.frame_count = 0

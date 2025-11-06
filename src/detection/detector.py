@@ -1,5 +1,5 @@
 """
-YOLO detector implementation.
+YOLO 偵測器實作。
 """
 
 import numpy as np
@@ -10,10 +10,9 @@ from .models import DetectionResult
 
 class YOLODetector:
     """
-    YOLO detector for object detection in images and videos.
+    影像與影片的 YOLO 偵測器。
 
-    This class handles loading YOLO models and performing inference
-    on images or video frames.
+    負責載入 YOLO 模型並在影像或影格上執行推論。
     """
 
     def __init__(
@@ -21,70 +20,144 @@ class YOLODetector:
         model_path: Union[str, Path],
         conf_threshold: float = 0.25,
         iou_threshold: float = 0.45,
-        device: str = 'cpu'
+        device: str = 'cpu',
+        classes: Optional[List[int]] = None
     ):
         """
-        Initialize YOLO detector.
+        初始化 YOLO 偵測器。
 
         Args:
-            model_path: Path to YOLO model weights
-            conf_threshold: Confidence threshold for detections
-            iou_threshold: IOU threshold for NMS
-            device: Device to run inference on ('cpu', 'cuda', 'mps')
+            model_path: YOLO 權重檔路徑
+            conf_threshold: 偵測信心閾值
+            iou_threshold: NMS 使用的 IOU 閾值
+            device: 推論使用裝置 ('cpu', 'cuda', 'mps')
+            classes: 限縮推論類別的 ID 清單（選用）
         """
         self.model_path = Path(model_path)
         self.conf_threshold = conf_threshold
         self.iou_threshold = iou_threshold
         self.device = device
         self.model = None
+        self.classes = classes
 
         self._load_model()
 
     def _load_model(self):
-        """Load YOLO model from weights file."""
-        # TODO: Implement model loading (ultralytics YOLO)
-        # from ultralytics import YOLO
-        # self.model = YOLO(self.model_path)
-        pass
+        """從權重檔載入 YOLO 模型。"""
+        if not self.model_path.exists():
+            raise FileNotFoundError(f"YOLO weights not found: {self.model_path}")
+
+        try:
+            from ultralytics import YOLO
+        except ImportError as exc:
+            raise ImportError(
+                "Ultralytics package is required for YOLO detection. "
+                "Install it via `pip install ultralytics`."
+            ) from exc
+
+        self.model = YOLO(str(self.model_path))
 
     def detect(self, image: np.ndarray) -> List[DetectionResult]:
         """
-        Perform detection on a single image.
+        對單張影像執行偵測。
 
         Args:
-            image: Input image as numpy array (H, W, C)
+            image: numpy 陣列格式影像 (H, W, C)
 
         Returns:
-            List of DetectionResult objects
+            DetectionResult 物件列表
         """
-        # TODO: Implement detection logic
-        # results = self.model(image, conf=self.conf_threshold, iou=self.iou_threshold)
-        # return self._parse_results(results)
-        return []
+        if self.model is None:
+            raise RuntimeError("YOLO model is not loaded")
+
+        results = self.model.predict(
+            image,
+            conf=self.conf_threshold,
+            iou=self.iou_threshold,
+            device=self.device,
+            classes=self.classes,
+            verbose=False
+        )
+
+        if not results:
+            return []
+
+        return self._parse_results(results[0])
 
     def detect_batch(self, images: List[np.ndarray]) -> List[List[DetectionResult]]:
         """
-        Perform detection on a batch of images.
+        對多張影像批次偵測。
 
         Args:
-            images: List of images as numpy arrays
+            images: 影像陣列清單
 
         Returns:
-            List of detection results for each image
+            每張影像對應的偵測結果列表
         """
-        # TODO: Implement batch detection
-        return [self.detect(img) for img in images]
+        if self.model is None:
+            raise RuntimeError("YOLO model is not loaded")
+
+        if not images:
+            return []
+
+        results = self.model.predict(
+            images,
+            conf=self.conf_threshold,
+            iou=self.iou_threshold,
+            device=self.device,
+            classes=self.classes,
+            verbose=False
+        )
+
+        detections_per_image: List[List[DetectionResult]] = []
+        for result in results:
+            detections_per_image.append(self._parse_results(result))
+        return detections_per_image
 
     def _parse_results(self, results) -> List[DetectionResult]:
         """
-        Parse YOLO results into DetectionResult objects.
+        解析 YOLO 推論結果為 DetectionResult。
 
         Args:
-            results: Raw YOLO detection results
+            results: YOLO 產出的原始資料
 
         Returns:
-            List of DetectionResult objects
+            DetectionResult 物件列表
         """
-        # TODO: Implement result parsing
-        detections = []
+        detections: List[DetectionResult] = []
+
+        boxes = getattr(results, "boxes", None)
+        if boxes is None:
+            return detections
+
+        xyxy = boxes.xyxy
+        conf = boxes.conf
+        cls = boxes.cls
+
+        if xyxy is None or conf is None or cls is None:
+            return detections
+
+        xyxy_np = xyxy.cpu().numpy()
+        conf_np = conf.cpu().numpy()
+        cls_np = cls.cpu().numpy().astype(int)
+
+        names = getattr(results, "names", None)
+
+        for bbox, score, class_id in zip(xyxy_np, conf_np, cls_np):
+            class_name = None
+            if isinstance(names, (dict, list)):
+                try:
+                    class_name = names[class_id]
+                except (KeyError, IndexError):
+                    class_name = None
+
+            detections.append(
+                DetectionResult(
+                    bbox=bbox.astype(float),
+                    confidence=float(score),
+                    class_id=int(class_id),
+                    class_name=class_name
+                )
+            )
+
         return detections

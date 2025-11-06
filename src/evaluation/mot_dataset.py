@@ -1,5 +1,5 @@
 """
-MOT17 dataset loader and utilities.
+MOT17 資料載入工具。
 """
 
 from pathlib import Path
@@ -9,9 +9,9 @@ import numpy as np
 
 class MOT17Dataset:
     """
-    Loader for MOT17 dataset.
+    MOT17 資料集讀取器。
 
-    Dataset structure:
+    資料結構：
     MOT17/
         train/
             MOT17-02-DPM/
@@ -29,11 +29,11 @@ class MOT17Dataset:
 
     def __init__(self, data_root: Path, split: str = 'train'):
         """
-        Initialize MOT17 dataset.
+        初始化 MOT17 資料集讀取器。
 
         Args:
-            data_root: Root directory of MOT17 dataset
-            split: Dataset split ('train' or 'test')
+            data_root: MOT17 根目錄
+            split: 使用的資料切分 ('train' 或 'test')
         """
         self.data_root = Path(data_root)
         self.split = split
@@ -46,10 +46,10 @@ class MOT17Dataset:
 
     def _load_sequences(self) -> List[str]:
         """
-        Load all sequence names from dataset.
+        讀取資料集中所有序列名稱。
 
         Returns:
-            List of sequence names
+            序列名稱清單
         """
         sequences = []
         for seq_dir in self.split_dir.iterdir():
@@ -59,13 +59,13 @@ class MOT17Dataset:
 
     def get_sequence_info(self, sequence_name: str) -> Dict:
         """
-        Get metadata for a sequence.
+        取得單一序列的中繼資訊。
 
         Args:
-            sequence_name: Name of sequence
+            sequence_name: 序列名稱
 
         Returns:
-            Dictionary with sequence information
+            序列資訊字典
         """
         seq_dir = self.split_dir / sequence_name
         seqinfo_path = seq_dir / "seqinfo.ini"
@@ -92,13 +92,13 @@ class MOT17Dataset:
 
     def load_annotations(self, sequence_name: str) -> Dict[int, List[Dict]]:
         """
-        Load ground truth annotations for a sequence.
+        讀取序列的標註資料。
 
         Args:
-            sequence_name: Name of sequence
+            sequence_name: 序列名稱
 
         Returns:
-            Dictionary mapping frame_id to list of annotations
+            frame_id 對應標註清單
         """
         if self.split != 'train':
             raise ValueError("Annotations only available for training split")
@@ -111,15 +111,15 @@ class MOT17Dataset:
 
     def _parse_gt_file(self, gt_path: Path) -> Dict[int, List[Dict]]:
         """
-        Parse MOT format ground truth file.
+        解析 MOT 標註檔。
 
-        Format: <frame>, <id>, <bb_left>, <bb_top>, <bb_width>, <bb_height>, <conf>, <x>, <y>, <z>
+        格式: <frame>, <id>, <bb_left>, <bb_top>, <bb_width>, <bb_height>, <conf>, <x>, <y>, <z>
 
         Args:
-            gt_path: Path to gt.txt file
+            gt_path: gt.txt 路徑
 
         Returns:
-            Dictionary mapping frame_id to annotations
+            frame_id 對應標註資料
         """
         annotations = {}
 
@@ -155,23 +155,23 @@ class MOT17Dataset:
 
     def get_image_path(self, sequence_name: str, frame_id: int) -> Path:
         """
-        Get path to image for specific frame.
+        取得指定影格的影像路徑。
 
         Args:
-            sequence_name: Name of sequence
-            frame_id: Frame number (1-indexed)
+            sequence_name: 序列名稱
+            frame_id: 影格編號（1 起算）
 
         Returns:
-            Path to image file
+            影像路徑
         """
         img_dir = self.split_dir / sequence_name / "img1"
         img_path = img_dir / f"{frame_id:06d}.jpg"
         return img_path
 
     def __len__(self) -> int:
-        """Get number of sequences."""
+        """回傳序列數量。"""
         return len(self.sequences)
 
     def __getitem__(self, idx: int) -> str:
-        """Get sequence name by index."""
+        """依索引取得序列名稱。"""
         return self.sequences[idx]

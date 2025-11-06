@@ -1,5 +1,5 @@
 """
-I/O utilities for saving and loading results.
+結果儲存與載入的 I/O 工具。
 """
 
 from pathlib import Path
@@ -16,12 +16,12 @@ def save_results(
     format: str = 'mot'
 ):
     """
-    Save tracking results to file.
+    將追蹤結果寫入檔案。
 
     Args:
-        tracks: Dictionary mapping frame_id to list of tracks
-        output_path: Path to output file
-        format: Output format ('mot', 'json', 'csv')
+        tracks: frame_id 對應軌跡列表的字典
+        output_path: 輸出路徑
+        format: 輸出格式 ('mot', 'json', 'csv')
     """
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -40,13 +40,13 @@ def save_results(
 
 def save_mot_format(tracks: Dict[int, List[Track]], output_path: Path):
     """
-    Save results in MOT challenge format.
+    以 MOT Challenge 格式輸出結果。
 
-    Format: <frame>, <id>, <bb_left>, <bb_top>, <bb_width>, <bb_height>, <conf>, <x>, <y>, <z>
+    格式: <frame>, <id>, <bb_left>, <bb_top>, <bb_width>, <bb_height>, <conf>, <x>, <y>, <z>
 
     Args:
-        tracks: Frame-to-tracks mapping
-        output_path: Output file path
+        tracks: 影格對軌跡的對應
+        output_path: 輸出檔
     """
     with open(output_path, 'w') as f:
         for frame_id in sorted(tracks.keys()):
@@ -63,11 +63,11 @@ def save_mot_format(tracks: Dict[int, List[Track]], output_path: Path):
 
 def save_json_format(tracks: Dict[int, List[Track]], output_path: Path):
     """
-    Save results in JSON format.
+    以 JSON 格式儲存結果。
 
     Args:
-        tracks: Frame-to-tracks mapping
-        output_path: Output file path
+        tracks: 影格對軌跡的對應
+        output_path: 輸出檔案
     """
     results = {}
     for frame_id, frame_tracks in tracks.items():
@@ -79,11 +79,11 @@ def save_json_format(tracks: Dict[int, List[Track]], output_path: Path):
 
 def save_csv_format(tracks: Dict[int, List[Track]], output_path: Path):
     """
-    Save results in CSV format.
+    以 CSV 格式儲存結果。
 
     Args:
-        tracks: Frame-to-tracks mapping
-        output_path: Output file path
+        tracks: 影格對軌跡的對應
+        output_path: 輸出檔案
     """
     with open(output_path, 'w', newline='') as f:
         writer = csv.writer(f)
@@ -105,14 +105,14 @@ def save_csv_format(tracks: Dict[int, List[Track]], output_path: Path):
 
 def load_results(file_path: Union[str, Path], format: str = 'mot') -> Dict[int, List[Dict]]:
     """
-    Load tracking results from file.
+    從檔案讀取追蹤結果。
 
     Args:
-        file_path: Path to results file
-        format: File format ('mot', 'json', 'csv')
+        file_path: 檔案路徑
+        format: 檔案格式 ('mot', 'json', 'csv')
 
     Returns:
-        Dictionary mapping frame_id to list of track dictionaries
+        frame_id 對應軌跡字典清單
     """
     file_path = Path(file_path)
 
@@ -131,13 +131,13 @@ def load_results(file_path: Union[str, Path], format: str = 'mot') -> Dict[int, 
 
 def load_mot_format(file_path: Path) -> Dict[int, List[Dict]]:
     """
-    Load results from MOT format file.
+    讀取 MOT 格式結果。
 
     Args:
-        file_path: Path to MOT format file
+        file_path: MOT 檔案
 
     Returns:
-        Dictionary mapping frame_id to track data
+        frame_id 對應軌跡資料
     """
     results = {}
 
@@ -166,13 +166,13 @@ def load_mot_format(file_path: Path) -> Dict[int, List[Dict]]:
 
 def load_json_format(file_path: Path) -> Dict[int, List[Dict]]:
     """
-    Load results from JSON format file.
+    讀取 JSON 格式結果。
 
     Args:
-        file_path: Path to JSON file
+        file_path: JSON 檔案
 
     Returns:
-        Dictionary mapping frame_id to track data
+        frame_id 對應軌跡資料
     """
     with open(file_path, 'r') as f:
         data = json.load(f)
@@ -187,13 +187,13 @@ def load_json_format(file_path: Path) -> Dict[int, List[Dict]]:
 
 def load_csv_format(file_path: Path) -> Dict[int, List[Dict]]:
     """
-    Load results from CSV format file.
+    讀取 CSV 格式結果。
 
     Args:
-        file_path: Path to CSV file
+        file_path: CSV 檔案
 
     Returns:
-        Dictionary mapping frame_id to track data
+        frame_id 對應軌跡資料
     """
     results = {}
 

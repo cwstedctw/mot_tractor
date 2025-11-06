@@ -1,5 +1,5 @@
 """
-Data models for detection results.
+偵測結果資料模型。
 """
 
 from dataclasses import dataclass
@@ -10,13 +10,13 @@ import numpy as np
 @dataclass
 class DetectionResult:
     """
-    Represents a single detection result.
+    單筆偵測結果。
 
     Attributes:
-        bbox: Bounding box in format [x1, y1, x2, y2]
-        confidence: Detection confidence score (0-1)
-        class_id: Class ID of detected object
-        class_name: Class name of detected object
+        bbox: 外框座標 [x1, y1, x2, y2]
+        confidence: 偵測信心值 (0-1)
+        class_id: 偵測物件的類別 ID
+        class_name: 偵測物件的類別名稱
     """
     bbox: np.ndarray  # [x1, y1, x2, y2]
     confidence: float
@@ -24,7 +24,7 @@ class DetectionResult:
     class_name: Optional[str] = None
 
     def __post_init__(self):
-        """Validate detection result."""
+        """檢查偵測結果的欄位是否合法。"""
         if self.bbox.shape != (4,):
             raise ValueError(f"Expected bbox shape (4,), got {self.bbox.shape}")
         if not 0 <= self.confidence <= 1:
@@ -32,46 +32,46 @@ class DetectionResult:
 
     @property
     def x1(self) -> float:
-        """Left x coordinate."""
+        """左上角 x 座標。"""
         return float(self.bbox[0])
 
     @property
     def y1(self) -> float:
-        """Top y coordinate."""
+        """左上角 y 座標。"""
         return float(self.bbox[1])
 
     @property
     def x2(self) -> float:
-        """Right x coordinate."""
+        """右下角 x 座標。"""
         return float(self.bbox[2])
 
     @property
     def y2(self) -> float:
-        """Bottom y coordinate."""
+        """右下角 y 座標。"""
         return float(self.bbox[3])
 
     @property
     def width(self) -> float:
-        """Bounding box width."""
+        """外框寬度。"""
         return self.x2 - self.x1
 
     @property
     def height(self) -> float:
-        """Bounding box height."""
+        """外框高度。"""
         return self.y2 - self.y1
 
     @property
     def center(self) -> np.ndarray:
-        """Bounding box center point [cx, cy]."""
+        """外框中心點 [cx, cy]。"""
         return np.array([(self.x1 + self.x2) / 2, (self.y1 + self.y2) / 2])
 
     @property
     def area(self) -> float:
-        """Bounding box area."""
+        """外框面積。"""
         return self.width * self.height
 
     def to_dict(self) -> dict:
-        """Convert to dictionary format."""
+        """轉換為字典格式。"""
         return {
             'bbox': self.bbox.tolist(),
             'confidence': self.confidence,

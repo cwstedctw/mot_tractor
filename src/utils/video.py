@@ -1,5 +1,5 @@
 """
-Video I/O utilities.
+影片輸入輸出工具。
 """
 
 from pathlib import Path
@@ -10,15 +10,15 @@ import numpy as np
 
 class VideoReader:
     """
-    Video reader wrapper for OpenCV VideoCapture.
+    OpenCV VideoCapture 的讀取包裝。
     """
 
     def __init__(self, video_path: Union[str, Path]):
         """
-        Initialize video reader.
+        初始化影片讀取器。
 
         Args:
-            video_path: Path to video file
+            video_path: 影片檔路徑
         """
         self.video_path = Path(video_path)
         self.cap = cv2.VideoCapture(str(self.video_path))
@@ -34,10 +34,10 @@ class VideoReader:
 
     def read(self) -> Tuple[bool, Optional[np.ndarray]]:
         """
-        Read next frame.
+        讀取下一影格。
 
         Returns:
-            Tuple of (success, frame)
+            (是否成功, 影格影像)
         """
         ret, frame = self.cap.read()
         if ret:
@@ -46,48 +46,48 @@ class VideoReader:
 
     def seek(self, frame_id: int):
         """
-        Seek to specific frame.
+        跳轉至指定影格。
 
         Args:
-            frame_id: Frame number to seek to
+            frame_id: 目標影格編號
         """
         self.cap.set(cv2.CAP_PROP_POS_FRAMES, frame_id)
         self.current_frame = frame_id
 
     def __iter__(self):
-        """Iterate over frames."""
+        """逐影格迭代。"""
         return self
 
     def __next__(self) -> np.ndarray:
-        """Get next frame."""
+        """取得下一影格。"""
         ret, frame = self.read()
         if not ret:
             raise StopIteration
         return frame
 
     def __len__(self) -> int:
-        """Get total number of frames."""
+        """回傳影格總數。"""
         return self.frame_count
 
     def __enter__(self):
-        """Context manager entry."""
+        """進入 with 區塊。"""
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """Context manager exit."""
+        """離開 with 區塊。"""
         self.release()
 
     def release(self):
-        """Release video capture."""
+        """釋放 VideoCapture。"""
         if self.cap is not None:
             self.cap.release()
 
     def get_info(self) -> dict:
         """
-        Get video information.
+        取得影片資訊。
 
         Returns:
-            Dictionary with video metadata
+            影片中繼資料字典
         """
         return {
             'path': str(self.video_path),
@@ -101,7 +101,7 @@ class VideoReader:
 
 class VideoWriter:
     """
-    Video writer wrapper for OpenCV VideoWriter.
+    OpenCV VideoWriter 的寫入包裝。
     """
 
     def __init__(
@@ -112,13 +112,13 @@ class VideoWriter:
         codec: str = 'mp4v'
     ):
         """
-        Initialize video writer.
+        初始化影片寫入器。
 
         Args:
-            output_path: Path to output video file
-            fps: Frames per second
-            frame_size: Frame size (width, height)
-            codec: Video codec fourcc code
+            output_path: 輸出影片路徑
+            fps: 每秒影格數
+            frame_size: 影格尺寸 (width, height)
+            codec: 四字符編碼
         """
         self.output_path = Path(output_path)
         self.output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -142,10 +142,10 @@ class VideoWriter:
 
     def write(self, frame: np.ndarray):
         """
-        Write frame to video.
+        將影格寫入影片。
 
         Args:
-            frame: Frame to write
+            frame: 欲寫入的影格
         """
         if frame.shape[:2][::-1] != self.frame_size:
             frame = cv2.resize(frame, self.frame_size)
@@ -154,25 +154,25 @@ class VideoWriter:
         self.frame_count += 1
 
     def __enter__(self):
-        """Context manager entry."""
+        """進入 with 區塊。"""
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        """Context manager exit."""
+        """離開 with 區塊。"""
         self.release()
 
     def release(self):
-        """Release video writer."""
+        """釋放 VideoWriter。"""
         if self.writer is not None:
             self.writer.release()
             print(f"Video saved: {self.output_path} ({self.frame_count} frames)")
 
     def get_info(self) -> dict:
         """
-        Get writer information.
+        取得寫入器資訊。
 
         Returns:
-            Dictionary with writer metadata
+            寫入器中繼資料
         """
         return {
             'path': str(self.output_path),

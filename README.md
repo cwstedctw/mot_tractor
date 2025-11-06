@@ -1,233 +1,63 @@
-# YOLO Multi-Object Tracker
+# YOLO 多目標追蹤教學專案
 
-A modular framework for object detection, tracking, and evaluation on the MOT17 dataset using YOLO models.
+這個專案示範如何用 YOLOv8 偵測器、Kalman Filter 與 IOU 配對，完成 MOT17 的多人追蹤與評分流程。內容與指令皆針對台灣學生量身整理，方便自學與課堂展示。
 
-## Features
+## 快速開始
 
-- **Modular Architecture**: Separate modules for detection, tracking, and evaluation
-- **YOLO Integration**: Support for YOLOv8 and other YOLO variants via Ultralytics
-- **Multi-Object Tracking**: Tracking-by-detection with data association and Kalman filtering
-- **MOT17 Evaluation**: Complete evaluation pipeline with standard MOT metrics
-- **Visualization**: Real-time visualization of detections and tracks
-- **Multiple Output Formats**: Save results in MOT, JSON, or CSV format
+1. **安裝 uv 與對應 Python**
+   ```bash
+   brew install uv  # 若已安裝可略過
+   uv python install 3.12
+   uv sync --all-extras
+   ```
 
-## Project Structure
+2. **取得 YOLO 權重（以輕量 yolov8n 為例）**
+   ```bash
+   wget https://github.com/ultralytics/assets/releases/download/v0.0.0/yolov8n.pt -P models/
+   ```
 
-```
-yolo_tracker_project/
-├── configs/                    # Configuration files
-│   └── default_config.yaml
-├── data/                       # Data directory
-│   ├── raw/                    # Raw datasets (MOT17, etc.)
-│   ├── processed/              # Processed data
-│   └── results/                # Output results
-├── models/                     # Model weights
-├── src/                        # Source code
-│   ├── detection/              # Detection module
-│   │   ├── __init__.py
-│   │   ├── detector.py         # YOLO detector
-│   │   └── models.py           # Detection data models
-│   ├── tracking/               # Tracking module
-│   │   ├── __init__.py
-│   │   ├── tracker.py          # Multi-object tracker
-│   │   ├── models.py           # Track data models
-│   │   └── algorithms.py       # Tracking algorithms
-│   ├── evaluation/             # Evaluation module
-│   │   ├── __init__.py
-│   │   ├── evaluator.py        # MOT evaluator
-│   │   ├── metrics.py          # MOT metrics
-│   │   └── mot_dataset.py      # MOT17 dataset loader
-│   └── utils/                  # Utilities
-│       ├── __init__.py
-│       ├── visualization.py    # Drawing utilities
-│       ├── video.py            # Video I/O
-│       └── io.py               # Result I/O
-├── scripts/                    # Utility scripts
-├── tests/                      # Unit tests
-├── main.py                     # Main entry point
-├── requirements.txt            # Dependencies
-└── README.md                   # This file
-```
+3. **跑單元測試確保環境 OK**
+   ```bash
+   uv run env PYTHONPATH=. pytest
+   ```
 
-## Installation
+4. **執行追蹤**
+   ```bash
+   uv run python main.py --track \
+     --video data/raw/MOT17/train/MOT17-02-DPM/img1/%06d.jpg \
+     --output data/results/MOT17-02-DPM.mp4
+   ```
 
-1. Clone the repository:
-```bash
-cd yolo_tracker_project
-```
+   預設會把 MOT 格式的結果寫到 `data/results/MOT17-02-DPM.txt`（若是影片檔則用影片檔名）。
 
-2. Create a virtual environment:
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
+5. **執行評估**
+   ```bash
+   uv run python main.py --evaluate \
+     --dataset data/raw/MOT17 \
+     --results data/results
+   ```
 
-3. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+   會輸出包含 MOTA、IDF1 等數值的 `data/results/metrics.json`。
 
-4. Download YOLO model weights:
-```bash
-# YOLOv8 nano model (lightweight)
-wget https://github.com/ultralytics/assets/releases/download/v0.0.0/yolov8n.pt -P models/
+## 常見調整
 
-# Or use a larger model for better accuracy
-# YOLOv8 medium: yolov8m.pt
-# YOLOv8 large: yolov8l.pt
-```
+- `configs/default_config.yaml`：可調整偵測門檻、是否儲存影片、要評估的 MOT17 序列等。
+- 想套用自訂追蹤器，可將 `tracking.implementation` 改成 Python 類別路徑；若留 `builtin` 則使用預設 `MultiObjectTracker`。
+  ```yaml
+  tracking:
+    implementation: "src.tracking.simple_tracker.SimpleTracker"
+    custom_args:
+      min_confidence: 0.5
+  ```
+- 上方示例使用專案內建的 `SimpleTracker`（每個偵測直接成立新軌跡），學生可據此撰寫自己的追蹤類別，並透過 `custom_args` 傳入設定。
+- 若想直接嘗試 SOTA 範例，可將 `implementation` 改為 `src.tracking.bytetrack_adapter.ByteTrackAdapter`，詳細說明見 `docs/tracker_playbook.md`。
+- 模型切換：把 `detection.model_path` 改成 `yolov8m.pt`、`yolov8l.pt` 等較大型權重即可。
+- 若要顯示即時畫面，可在 `main.py` 中的 TODO 區段加入 OpenCV 視窗程式碼。
+- 評分流程包含教學版（motmetrics）與官方版（TrackEval），操作細節請見 `docs/metrics_guide.md`。
+- 想要自訂或引入 SOTA 追蹤器，請參考 `docs/tracker_playbook.md`。
 
-## Usage
+## 進一步學習
 
-### 1. Track Objects in Video
-
-Run tracking on a video file:
-
-```bash
-python main.py --track --video path/to/video.mp4 --output data/results/output.mp4
-```
-
-Or use the configuration file:
-
-```bash
-python main.py --track --config configs/default_config.yaml
-```
-
-### 2. Evaluate on MOT17 Dataset
-
-First, download and prepare the MOT17 dataset:
-
-```bash
-# Download from: https://motchallenge.net/data/MOT17/
-# Extract to: data/raw/MOT17/
-```
-
-Then run evaluation:
-
-```bash
-python main.py --evaluate --dataset data/raw/MOT17 --results data/results
-```
-
-### 3. Custom Configuration
-
-Modify `configs/default_config.yaml` to customize:
-
-- Detection parameters (confidence threshold, model path)
-- Tracking parameters (max age, IOU threshold, Kalman filter)
-- Evaluation settings (sequences, metrics)
-- Visualization options
-- Output formats
-
-Example configuration:
-
-```yaml
-detection:
-  model_path: "models/yolov8m.pt"
-  conf_threshold: 0.5
-  device: "cuda"  # or 'cpu', 'mps'
-
-tracking:
-  max_age: 30
-  min_hits: 3
-  iou_threshold: 0.3
-```
-
-## MOT Metrics
-
-The evaluation module computes standard MOT challenge metrics:
-
-- **MOTA**: Multi-Object Tracking Accuracy
-- **MOTP**: Multi-Object Tracking Precision
-- **IDF1**: ID F1 Score
-- **Precision/Recall**: Detection accuracy
-- **FP/FN**: False Positives/Negatives
-- **IDs**: ID Switches
-- **MT/ML**: Mostly Tracked/Lost trajectories
-
-## Development
-
-### Adding a New Tracker
-
-1. Create a new tracker class in `src/tracking/`:
-```python
-from .tracker import MultiObjectTracker
-
-class MyCustomTracker(MultiObjectTracker):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        # Custom initialization
-
-    def update(self, detections):
-        # Custom tracking logic
-        pass
-```
-
-2. Update `src/tracking/__init__.py` to export your tracker
-
-### Running Tests
-
-```bash
-pytest tests/
-```
-
-### Code Formatting
-
-```bash
-black src/ tests/
-flake8 src/ tests/
-```
-
-## TODO
-
-The following components need implementation:
-
-### Detection Module
-- [ ] Complete YOLO model loading in `detector.py:_load_model()`
-- [ ] Implement detection inference in `detector.py:detect()`
-- [ ] Parse YOLO results in `detector.py:_parse_results()`
-
-### Tracking Module
-- [ ] Complete Kalman filter implementation in `algorithms.py:KalmanFilter`
-- [ ] Add more sophisticated motion models
-- [ ] Implement appearance features for Re-ID
-
-### Evaluation Module
-- [ ] Complete IDF1 metric calculation in `metrics.py`
-- [ ] Add trajectory analysis for MT/ML metrics
-- [ ] Implement proper ID switch detection
-
-### Utilities
-- [ ] Add video display functionality
-- [ ] Implement batch processing for multiple videos
-- [ ] Add data augmentation utilities
-
-## Dataset Format
-
-### MOT17 Format
-
-Ground truth and results should follow the MOT challenge format:
-
-```
-<frame>, <id>, <bb_left>, <bb_top>, <bb_width>, <bb_height>, <conf>, <x>, <y>, <z>
-```
-
-Example:
-```
-1,1,1363,569,163,353,1,-1,-1,-1
-1,2,1608,463,140,360,1,-1,-1,-1
-```
-
-## References
-
-- [MOT Challenge](https://motchallenge.net/)
-- [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)
-- [SORT Paper](https://arxiv.org/abs/1602.00763)
-- [DeepSORT Paper](https://arxiv.org/abs/1703.07402)
-
-## License
-
-MIT License
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+- 詳細架構、模組解說與技術堆疊整理請見 `docs/student_guide.md`。
+- 追蹤器的 Kalman Filter 目前僅保留骨架，歡迎學生延伸實作。
+- 建議與 MOT Challenge 官方網站搭配閱讀，熟悉標註格式與評分規則。

@@ -1,5 +1,5 @@
 """
-Visualization utilities for drawing detections and tracks.
+用於繪製偵測與追蹤結果的視覺化工具。
 """
 
 from typing import List, Tuple, Optional
@@ -17,17 +17,17 @@ def draw_detections(
     show_conf: bool = True
 ) -> np.ndarray:
     """
-    Draw detection bounding boxes on image.
+    在影像上繪製偵測框。
 
     Args:
-        image: Input image
-        detections: List of detections
-        color: BGR color for boxes
-        thickness: Line thickness
-        show_conf: Whether to show confidence scores
+        image: 輸入影像
+        detections: 偵測清單
+        color: 外框的 BGR 顏色
+        thickness: 線條粗細
+        show_conf: 是否顯示信心值
 
     Returns:
-        Image with drawn detections
+        已標註的影像
     """
     img = image.copy()
 
@@ -70,18 +70,18 @@ def draw_tracks(
     trajectory_length: int = 30
 ) -> np.ndarray:
     """
-    Draw tracking results on image.
+    在影像上繪製追蹤結果。
 
     Args:
-        image: Input image
-        tracks: List of tracks
-        thickness: Line thickness
-        show_id: Whether to show track IDs
-        show_trajectory: Whether to draw trajectory history
-        trajectory_length: Maximum number of points in trajectory
+        image: 輸入影像
+        tracks: 軌跡清單
+        thickness: 線條粗細
+        show_id: 是否顯示軌跡 ID
+        show_trajectory: 是否繪出歷史軌跡
+        trajectory_length: 顯示的歷史點數
 
     Returns:
-        Image with drawn tracks
+        已標註的影像
     """
     img = image.copy()
 
@@ -132,13 +132,13 @@ def draw_tracks(
 
 def get_color(track_id: int) -> Tuple[int, int, int]:
     """
-    Generate consistent color for track ID.
+    為軌跡 ID 產生一致的顏色。
 
     Args:
-        track_id: Track identifier
+        track_id: 軌跡識別碼
 
     Returns:
-        BGR color tuple
+        BGR 色彩三元組
     """
     # Use HSV for better color distribution
     hue = (track_id * 47) % 180  # Magic number for good distribution
@@ -149,13 +149,13 @@ def get_color(track_id: int) -> Tuple[int, int, int]:
 
 def get_bbox_center(bbox: np.ndarray) -> np.ndarray:
     """
-    Get center point of bounding box.
+    取得外框中心點。
 
     Args:
-        bbox: Bounding box [x1, y1, x2, y2]
+        bbox: 外框 [x1, y1, x2, y2]
 
     Returns:
-        Center point [cx, cy]
+        中心座標 [cx, cy]
     """
     return np.array([(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2])
 
@@ -168,17 +168,17 @@ def create_visualization(
     frame_id: Optional[int] = None
 ) -> np.ndarray:
     """
-    Create comprehensive visualization with detections and tracks.
+    建立包含偵測與追蹤資訊的視覺化畫面。
 
     Args:
-        image: Input image
-        detections: Optional list of detections
-        tracks: Optional list of tracks
-        fps: Optional FPS to display
-        frame_id: Optional frame number to display
+        image: 輸入影像
+        detections: 偵測結果（可選）
+        tracks: 追蹤結果（可選）
+        fps: 顯示的 FPS（可選）
+        frame_id: 顯示的影格編號（可選）
 
     Returns:
-        Annotated image
+        已標註的影像
     """
     img = image.copy()
 

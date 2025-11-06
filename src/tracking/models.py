@@ -1,5 +1,5 @@
 """
-Data models for tracking.
+追蹤相關資料模型。
 """
 
 from dataclasses import dataclass, field
@@ -9,27 +9,27 @@ import numpy as np
 
 
 class TrackState(Enum):
-    """Track state enumeration."""
-    TENTATIVE = 1  # Track is newly created and not yet confirmed
-    CONFIRMED = 2  # Track has been confirmed and is being tracked
-    LOST = 3       # Track has been lost but may be recovered
+    """軌跡狀態列舉。"""
+    TENTATIVE = 1  # 新建立，尚未確認
+    CONFIRMED = 2  # 已確認並持續追蹤
+    LOST = 3       # 已遺失，可能復原
 
 
 @dataclass
 class Track:
     """
-    Represents a single object track.
+    描述一條物件軌跡。
 
     Attributes:
-        track_id: Unique identifier for this track
-        bbox: Current bounding box [x1, y1, x2, y2]
-        state: Current track state
-        class_id: Class ID of tracked object
-        confidence: Detection confidence score
-        hits: Number of consecutive detections
-        age: Total number of frames since track creation
-        time_since_update: Frames since last update
-        history: Historical bounding boxes
+        track_id: 軌跡識別碼
+        bbox: 目前外框 [x1, y1, x2, y2]
+        state: 軌跡狀態
+        class_id: 物件類別編號
+        confidence: 偵測信心值
+        hits: 連續命中次數
+        age: 軌跡存在的總影格數
+        time_since_update: 距離上次更新的影格數
+        history: 歷史外框軌跡
     """
     track_id: int
     bbox: np.ndarray  # [x1, y1, x2, y2]
@@ -42,13 +42,13 @@ class Track:
     history: List[np.ndarray] = field(default_factory=list)
 
     def __post_init__(self):
-        """Initialize track history."""
+        """初始化軌跡歷史。"""
         if len(self.history) == 0:
             self.history.append(self.bbox.copy())
 
     @property
     def center(self) -> np.ndarray:
-        """Get center point of current bounding box."""
+        """取得當前外框中心點。"""
         return np.array([
             (self.bbox[0] + self.bbox[2]) / 2,
             (self.bbox[1] + self.bbox[3]) / 2
@@ -56,26 +56,26 @@ class Track:
 
     @property
     def is_confirmed(self) -> bool:
-        """Check if track is confirmed."""
+        """軌跡是否已確認。"""
         return self.state == TrackState.CONFIRMED
 
     @property
     def is_tentative(self) -> bool:
-        """Check if track is tentative."""
+        """軌跡是否為候選狀態。"""
         return self.state == TrackState.TENTATIVE
 
     @property
     def is_lost(self) -> bool:
-        """Check if track is lost."""
+        """軌跡是否已遺失。"""
         return self.state == TrackState.LOST
 
     def update(self, bbox: np.ndarray, confidence: float):
         """
-        Update track with new detection.
+        以新偵測更新軌跡。
 
         Args:
-            bbox: New bounding box [x1, y1, x2, y2]
-            confidence: Detection confidence
+            bbox: 新外框 [x1, y1, x2, y2]
+            confidence: 偵測信心值
         """
         self.bbox = bbox
         self.confidence = confidence
@@ -87,14 +87,14 @@ class Track:
         if self.state == TrackState.TENTATIVE and self.hits >= 3:
             self.state = TrackState.CONFIRMED
 
-    def mark_missed(self):
-        """Mark track as missed in current frame."""
+    def mark_missed(self, max_age: int = 30):
+        """標記此影格未命中。"""
         self.time_since_update += 1
-        if self.time_since_update > 30:  # Lost after 30 frames
+        if self.time_since_update >= max_age:
             self.state = TrackState.LOST
 
     def to_dict(self) -> dict:
-        """Convert track to dictionary format."""
+        """以 dict 格式輸出軌跡資訊。"""
         return {
             'track_id': self.track_id,
             'bbox': self.bbox.tolist(),

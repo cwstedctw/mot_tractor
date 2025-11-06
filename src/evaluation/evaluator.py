@@ -1,20 +1,18 @@
 """
-MOT evaluation implementation.
+MOT 評估流程實作。
 """
 
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 import numpy as np
 from .metrics import MOTMetrics
-from .mot_dataset import MOT17Dataset
 
 
 class MOTEvaluator:
     """
-    Evaluator for Multi-Object Tracking (MOT) performance.
+    多目標追蹤（MOT）表現評估器。
 
-    Supports MOT17 dataset format and computes standard MOT metrics
-    including MOTA, MOTP, IDF1, etc.
+    支援 MOT17 資料格式並計算 MOTA、MOTP、IDF1 等指標。
     """
 
     def __init__(
@@ -24,12 +22,12 @@ class MOTEvaluator:
         iou_threshold: float = 0.5
     ):
         """
-        Initialize MOT evaluator.
+        初始化評估器。
 
         Args:
-            gt_path: Path to ground truth annotations
-            pred_path: Path to prediction results
-            iou_threshold: IOU threshold for matching
+            gt_path: 標註資料路徑
+            pred_path: 預測結果路徑
+            iou_threshold: 配對使用的 IOU 閾值
         """
         self.gt_path = Path(gt_path)
         self.pred_path = Path(pred_path)
@@ -39,79 +37,84 @@ class MOTEvaluator:
         self.pred_data = None
 
     def load_data(self):
-        """Load ground truth and prediction data."""
+        """載入標註與預測資料。"""
         # TODO: Implement data loading
         # Expected format: frame, id, x, y, w, h, conf, class, visibility
         pass
 
-    def evaluate_sequence(self, sequence_name: str) -> Dict[str, float]:
+    def evaluate_sequence(self, sequence_name: str, overall_metrics: Optional[MOTMetrics] = None) -> MOTMetrics:
         """
-        Evaluate tracking results for a single sequence.
+        評估單一序列的追蹤結果。
 
         Args:
-            sequence_name: Name of MOT sequence (e.g., 'MOT17-02-DPM')
+            sequence_name: 序列名稱（例如 'MOT17-02-DPM'）
 
         Returns:
-            Dictionary of metric names to values
+            MOTMetrics 物件
         """
-        # TODO: Implement sequence evaluation
-        metrics = MOTMetrics()
-
         # Load sequence data
         gt_file = self.gt_path / sequence_name / "gt" / "gt.txt"
-        pred_file = self.pred_path / f"{sequence_name}.txt"
+        pred_file = self._get_prediction_file(sequence_name)
 
         if not gt_file.exists():
             raise FileNotFoundError(f"Ground truth file not found: {gt_file}")
         if not pred_file.exists():
             raise FileNotFoundError(f"Prediction file not found: {pred_file}")
 
+        metrics = MOTMetrics()
+
         # Parse annotations
         gt_annotations = self._parse_annotations(gt_file)
         pred_annotations = self._parse_annotations(pred_file)
 
+        frame_ids = sorted(set(gt_annotations.keys()) | set(pred_annotations.keys()))
+
         # Accumulate frame-by-frame metrics
-        for frame_id in sorted(gt_annotations.keys()):
+        for frame_id in frame_ids:
             gt_boxes = gt_annotations.get(frame_id, [])
             pred_boxes = pred_annotations.get(frame_id, [])
 
             metrics.update(gt_boxes, pred_boxes, self.iou_threshold)
+            if overall_metrics is not None:
+                overall_metrics.update(gt_boxes, pred_boxes, self.iou_threshold)
 
-        # Compute final metrics
-        return metrics.compute()
+        return metrics
 
     def evaluate_dataset(self, sequences: Optional[List[str]] = None) -> Dict[str, Dict[str, float]]:
         """
-        Evaluate tracking results for entire dataset.
+        評估多個序列的追蹤結果。
 
         Args:
-            sequences: List of sequence names to evaluate. If None, evaluate all.
+            sequences: 要評估的序列名稱清單；None 代表全部
 
         Returns:
-            Dictionary mapping sequence names to their metrics
+            序列對應的指標字典
         """
         if sequences is None:
             sequences = self._get_all_sequences()
 
-        results = {}
+        results: Dict[str, Dict[str, float]] = {}
+        overall_metrics = MOTMetrics()
+
         for seq_name in sequences:
             print(f"Evaluating {seq_name}...")
-            results[seq_name] = self.evaluate_sequence(seq_name)
+            seq_metrics = self.evaluate_sequence(seq_name, overall_metrics=overall_metrics)
+            results[seq_name] = seq_metrics.compute()
 
         # Compute overall metrics
-        results['OVERALL'] = self._compute_overall_metrics(results)
+        results['OVERALL'] = overall_metrics.compute()
 
         return results
 
     def _parse_annotations(self, file_path: Path) -> Dict[int, List[Dict]]:
         """
-        Parse MOT format annotations.
+        解析 MOT 標註格式。
 
         Args:
-            file_path: Path to annotation file
+            file_path: 標註檔路徑
 
         Returns:
-            Dictionary mapping frame_id to list of annotations
+            frame_id 對應標註清單的字典
         """
         annotations = {}
 
@@ -139,13 +142,11 @@ class MOTEvaluator:
 
     def _get_all_sequences(self) -> List[str]:
         """
-        Get all sequence names from ground truth directory.
+        取得標註資料夾中的所有序列名稱。
 
         Returns:
-            List of sequence names
+            序列名稱清單
         """
-        # TODO: Implement sequence discovery
-        # MOT17 has sequences like: MOT17-02-DPM, MOT17-02-FRCNN, MOT17-02-SDP, etc.
         sequences = []
         if self.gt_path.exists():
             for seq_dir in self.gt_path.iterdir():
@@ -153,34 +154,13 @@ class MOTEvaluator:
                     sequences.append(seq_dir.name)
         return sorted(sequences)
 
-    def _compute_overall_metrics(self, results: Dict[str, Dict[str, float]]) -> Dict[str, float]:
-        """
-        Compute overall metrics across all sequences.
-
-        Args:
-            results: Per-sequence results
-
-        Returns:
-            Overall metrics
-        """
-        # TODO: Implement proper metric aggregation
-        # For now, just average the metrics
-        overall = {}
-        metric_names = list(next(iter(results.values())).keys())
-
-        for metric in metric_names:
-            values = [res[metric] for seq, res in results.items() if seq != 'OVERALL']
-            overall[metric] = np.mean(values) if values else 0.0
-
-        return overall
-
     def export_results(self, results: Dict, output_path: Union[str, Path]):
         """
-        Export evaluation results to file.
+        輸出評估結果至檔案。
 
         Args:
-            results: Evaluation results
-            output_path: Path to save results
+            results: 評估結果
+            output_path: 輸出路徑
         """
         import json
         output_path = Path(output_path)
@@ -190,3 +170,29 @@ class MOTEvaluator:
             json.dump(results, f, indent=2)
 
         print(f"Results saved to {output_path}")
+
+    def _get_prediction_file(self, sequence_name: str) -> Path:
+        """
+        找出序列對應的預測結果檔。
+
+        Args:
+            sequence_name: MOT 序列名稱
+
+        Returns:
+            預測檔案路徑
+        """
+        if self.pred_path.is_file():
+            return self.pred_path
+
+        candidates = [
+            self.pred_path / f"{sequence_name}.txt",
+            self.pred_path / f"{sequence_name}.mot",
+            self.pred_path / f"{sequence_name}.csv",
+            self.pred_path / "results.mot"
+        ]
+
+        for candidate in candidates:
+            if candidate.exists():
+                return candidate
+
+        return self.pred_path / f"{sequence_name}.txt"
