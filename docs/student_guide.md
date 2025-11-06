@@ -88,6 +88,7 @@
 ### 4.3 切換追蹤器
 `tracking.implementation` 預設為 `builtin`（即 `MultiObjectTracker`）。若想快速示範其他策略，可指定：
 
+**選項 1: SimpleTracker（基礎範例）**
 ```yaml
 tracking:
   implementation: "src.tracking.simple_tracker.SimpleTracker"
@@ -95,7 +96,31 @@ tracking:
     min_confidence: 0.5
 ```
 
-上述 `SimpleTracker` 會為每個偵測建立獨立軌跡，方便學生觀察不同演算法帶來的指標差異。若要使用自訂類別，請提供完整的 Python 模組路徑，並在 `custom_args` 傳入初始化參數。
+**選項 2: SORT（經典追蹤演算法）**
+```yaml
+tracking:
+  implementation: "src.tracking.sort_tracker.SORTTracker"
+  custom_args:
+    max_age: 1
+    min_hits: 3
+    iou_threshold: 0.3
+```
+
+**選項 3: ByteTrack（現代 SOTA 演算法）**
+```yaml
+tracking:
+  implementation: "src.tracking.bytetrack_adapter.ByteTrackAdapter"
+  custom_args:
+    track_high_thresh: 0.5
+    track_low_thresh: 0.1
+    new_track_thresh: 0.6
+```
+
+或直接使用對應的組態檔：
+- `configs/sort_config.yaml` - SORT 追蹤器
+- `configs/bytetrack_config.yaml` - ByteTrack 追蹤器
+
+這些實作提供了從簡單到複雜的範例，方便學生觀察不同演算法帶來的指標差異。若要使用自訂類別，請提供完整的 Python 模組路徑，並在 `custom_args` 傳入初始化參數。
 
 ---
 
@@ -106,6 +131,7 @@ tracking:
 | Python 3.12 (uv) | 虛擬環境與套件管理 | 使用 uv 確保安裝流程一致 |
 | Ultralytics YOLOv8 | 人員偵測 | 可簡易切換不同顆權重 |
 | NumPy / SciPy | 矩陣運算、匈牙利演算法 | 配合 IOU 計算與成本矩陣 |
+| FilterPy | Kalman 濾波器 | SORT 追蹤器使用的狀態估計 |
 | OpenCV | 讀寫影片、影像處理 | 也可擴充為即時顯示 |
 | motmetrics | MOT 標準指標 | 計算 MOTA、MOTP、IDF1 等 |
 | PyTest | 單元測試框架 | 確保資料模型與追蹤器基本行為正常 |

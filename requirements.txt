@@ -15,6 +15,9 @@ ultralytics>=8.0.0
 # Evaluation
 motmetrics>=1.2.0
 
+# Tracking algorithms
+filterpy>=1.4.5
+
 # Development (optional-dependencies in pyproject.toml)
 pytest>=7.0.0
 black>=22.0.0

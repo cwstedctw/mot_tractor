@@ -1,0 +1,41 @@
+detection:
+  model_path: "models/yolov8n.pt"
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  device: "cpu"
+  classes: [0]
+
+tracking:
+  implementation: "src.tracking.sort_tracker.SORTTracker"
+  custom_args:
+    max_age: 1
+    min_hits: 3
+    iou_threshold: 0.3
+
+evaluation:
+  dataset_root: "data/MOT17"
+  split: "train"
+  iou_threshold: 0.5
+  sequences:
+    - "MOT17-02-DPM"
+
+visualization:
+  show_detections: false
+  show_tracks: true
+  show_trajectory: true
+  trajectory_length: 30
+  line_thickness: 2
+  font_scale: 0.6
+
+video:
+  input_path: null
+  output_path: "data/results/output_sort.mp4"
+  save_video: true
+  display: false
+  fps: null
+
+output:
+  results_dir: "data/results"
+  save_format: "mot"
+  results_filename: "sort_results.txt"
+  save_metrics: true
